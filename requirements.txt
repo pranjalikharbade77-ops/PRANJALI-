@@ -1,0 +1,4 @@
+# SurakshaLink — minimal dependencies, easy to host / run locally.
+# The detector itself uses only the Python standard library.
+Flask==3.1.0
+gunicorn==23.0.0

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SurakshaLink — Scam &amp; Phishing Link Detector</title>
+<meta name="description" content="Paste a link or a full SMS / WhatsApp message and check if it is safe to open. Built for senior citizens, families and local shopkeepers.">
+<!-- Fonts: Fredoka (headings) + Quicksand (body) — rounded, friendly,
+     easy to read. If Google Fonts is blocked, the system font takes over. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<!-- Sticky header + page navigation. The app is now 4 small pages
+     (tabs), not one long scroll: Check / History / Learn / About. -->
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand" aria-label="SurakshaLink">
+      <span class="shield" aria-hidden="true">🛡️</span>
+      <div>
+        <h1>SurakshaLink</h1>
+        <p>Scam &amp; Phishing Link Detector</p>
+      </div>
+    </div>
+    <nav class="topnav" aria-label="Pages">
+      <button type="button" class="nav-btn active" data-view="check">🔍 Check</button>
+      <button type="button" class="nav-btn" data-view="history">🕘 History <span class="nav-count" id="nav-history-count" hidden>0</span></button>
+      <button type="button" class="nav-btn" data-view="learn">🌸 Learn</button>
+      <button type="button" class="nav-btn" data-view="about">📁 Project</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= PAGE 1: CHECK ================= -->
+  <section class="view active" id="view-check" aria-labelledby="check-heading">
+    <p class="page-intro">Paste a link <strong>or</strong> a whole SMS / WhatsApp message. We find the link inside it and tell you, in simple words, if it is safe.</p>
+    <div class="check-grid">
+      <!-- Left: input -->
+      <div class="card checker">
+        <h2 id="check-heading">Check a link before you tap it</h2>
+        <div class="mode-tabs" role="tablist" aria-label="What do you want to paste?">
+          <button type="button" class="mode-tab active" data-mode="link" role="tab" aria-selected="true">🔗 Paste Link Only</button>
+          <button type="button" class="mode-tab" data-mode="sms" role="tab" aria-selected="false">💬 Paste Full SMS / Message</button>
+        </div>
+        <label class="sr-only" for="input-text">Paste your link or message here</label>
+        <textarea id="input-text" rows="4" placeholder="Paste a link here, e.g. https://www.sbi.co.in"></textarea>
+        <p class="hint" id="input-hint">Tip: copy the link from the message and paste it here.</p>
+        <div class="actions">
+          <button id="check-btn" type="button" class="btn-primary">🔍 Check Safety</button>
+          <button id="clear-btn" type="button" class="btn-ghost">Clear</button>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+        <div class="api-strip" aria-label="Free services that check each link">
+          <span class="free">✓ RDAP — domain age</span>
+          <span class="free">✓ urlscan.io — reputation</span>
+          <span class="free">✓ OpenPhish — live phishing list</span>
+          <span>+ Safe Browsing &amp; URLhaus (free key)</span>
+        </div>
+        <div class="presets">
+          <p class="presets-label">Try a quick example — tap one:</p>
+          <div class="preset-btns">
+            <button type="button" class="preset" data-preset="safe">✅ Safe Official Link</button>
+            <button type="button" class="preset" data-preset="short">⚠️ Suspicious Shortened Link</button>
+            <button type="button" class="preset" data-preset="scam">🚨 Fake Bank / KYC SMS</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: result (empty state until the first scan) -->
+      <div class="card result result-empty" id="result" aria-live="polite">
+        <div id="result-empty">
+          <p class="empty-emoji" aria-hidden="true">🌸</p>
+          <h2>Your result will appear here</h2>
+          <p class="lead">Tap <strong>Check Safety</strong> or try one of the examples on the left. The checker and the result stay side by side, so you never have to scroll down to see the answer.</p>
+          <ul class="empty-points">
+            <li>🟢 <strong>0–25</strong> — Safe to Open</li>
+            <li>🟡 <strong>26–60</strong> — Be Careful / Suspicious</li>
+            <li>🔴 <strong>61–100</strong> — Danger: Likely Scam</li>
+          </ul>
+        </div>
+        <div id="result-body" hidden>
+          <div class="meter-wrap">
+            <div class="meter" id="meter" style="--score:0">
+              <span class="meter-score" id="meter-score">0</span>
+              <span class="meter-out-of">/ 100 risk</span>
+            </div>
+            <div>
+              <h2 id="verdict" class="verdict">—</h2>
+              <p id="verdict-meaning" class="verdict-meaning"></p>
+              <p class="found-link">Link checked: <code id="found-link">—</code></p>
+              <p id="more-links" class="more-links" hidden></p>
+            </div>
+          </div>
+          <div class="owner-box" id="owner-box">
+            <h3>👤 Who actually owns this link?</h3>
+            <p class="owner-main">The real website is: <strong id="owner-domain">—</strong></p>
+            <p id="owner-note" class="owner-note"></p>
+            <p class="owner-parts">Full address broken down: <span id="owner-parts">—</span></p>
+          </div>
+          <h3>Why we gave this score — in simple words</h3>
+          <ul id="checks-list" class="checks"></ul>
+          <div class="actions">
+            <button id="copy-warning-btn" type="button" class="btn-warning">📋 Copy Warning for WhatsApp</button>
+            <span id="copied-msg" class="copied" hidden>✓ Copied — paste it in your family group.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PAGE 2: HISTORY ================= -->
+  <section class="view" id="view-history" aria-labelledby="history-heading">
+    <div class="card">
+      <h2 id="history-heading">Your scan history</h2>
+      <p class="lead">Saved only on this phone — nothing is sent to a server. Use these counts in your CEP presentation.</p>
+      <div class="stats" id="stats">
+        <div class="stat"><strong id="stat-total">0</strong><span>Total scans</span></div>
+        <div class="stat safe"><strong id="stat-safe">0</strong><span>Safe</span></div>
+        <div class="stat warn"><strong id="stat-warn">0</strong><span>Suspicious</span></div>
+        <div class="stat danger"><strong id="stat-danger">0</strong><span>Danger</span></div>
+      </div>
+      <ul id="history-list" class="history"></ul>
+      <button id="clear-history-btn" type="button" class="btn-ghost small">Clear history</button>
+      <p class="muted small-note">Clearing your browser data clears this list.</p>
+    </div>
+  </section>
+
+  <!-- ================= PAGE 3: LEARN ================= -->
+  <section class="view" id="view-learn" aria-labelledby="rules-heading">
+    <div class="card golden">
+      <h2 id="rules-heading">🛡️ 3 Golden Rules Against Link Scams</h2>
+      <ol class="rules">
+        <li><strong>Stop. Don't tap in a hurry.</strong> A message that says “urgent”, “account blocked” or “KYC pending” is trying to rush you. Real banks never block your account by SMS link.</li>
+        <li><strong>Check who really owns the link.</strong> Read the <em>last</em> part of the website name. <code>sbi.kyc-update.xyz</code> is owned by <code>kyc-update.xyz</code> — not by SBI.</li>
+        <li><strong>Go to the official app or website yourself.</strong> Type the bank / electricity / parcel website name yourself, or open its official app. Never log in through a link from a message.</li>
+      </ol>
+      <p class="golden-foot">If you already tapped a link and typed a password or OTP, call your bank immediately and change your password. Then tell your family — warning others is how a scam stops spreading.</p>
+    </div>
+    <div class="card">
+      <h2>How the score works</h2>
+      <p class="lead">Every failed check adds points, up to 100. The strongest signal is <strong>brand impersonation</strong>: a bank's name on a domain that is not its real website (+65). Free live checks — RDAP domain age, urlscan.io reputation, OpenPhish live phishing list — add the rest. A domain nobody has ever seen has no reputation, so "not listed" is never counted as "safe".</p>
+      <p class="muted">Need help now? In India, report cyber fraud at <strong>1930</strong> or <strong>cybercrime.gov.in</strong>.</p>
+    </div>
+  </section>
+
+  <!-- ================= PAGE 4: PROJECT (for students) ================= -->
+  <section class="view" id="view-about" aria-labelledby="about-heading">
+    <div class="card">
+      <h2 id="about-heading">📁 About this project</h2>
+      <p class="lead">SurakshaLink is a 2nd-year Computer Science Community Engagement Project (CEP). Backend: Python + Flask, standard library only for the detector (<code>urllib.parse</code>, <code>re</code>, <code>socket</code>, <code>ssl</code>). Frontend: HTML, CSS, Vanilla JavaScript.</p>
+      <h3>Run it locally</h3>
+      <pre class="codeblock">pip install -r requirements.txt
+python app.py
+# open http://127.0.0.1:5000</pre>
+      <h3>Files</h3>
+      <pre class="codeblock">app.py · detector.py · requirements.txt · Procfile
+templates/index.html
+static/style.css · static/app.js
+tests/test_detector.py   (9 tests, all passing)</pre>
+      <p class="muted">Free hosting: Render — build <code>pip install -r requirements.txt</code>, start <code>gunicorn app:app</code>. Full instructions, the scoring table and the API format are in <code>README.md</code> in the project zip.</p>
+      <p class="muted">This tool gives a <strong>risk warning</strong>, not a guarantee. When in doubt, do not open the link — ask a family member or visit the official office.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>SurakshaLink • Community Engagement Project • No login • No data stored online</p>
+  </footer>
+</main>
+
+<!-- Mobile bottom navigation (same 4 pages, thumb-friendly) -->
+<nav class="bottomnav" aria-label="Pages">
+  <button type="button" class="nav-btn active" data-view="check">🔍<span>Check</span></button>
+  <button type="button" class="nav-btn" data-view="history">🕘<span>History</span></button>
+  <button type="button" class="nav-btn" data-view="learn">🌸<span>Learn</span></button>
+  <button type="button" class="nav-btn" data-view="about">📁<span>Project</span></button>
+</nav>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
